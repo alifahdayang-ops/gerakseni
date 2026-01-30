@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rekod Pergerakan Pelajar - Sekolah Seni Malaysia Sarawak</title>
+    <style>
+        /* Tetapan Asas */
+        :root {
+            --border-color: #000;
+            --font-main: 'Arial', sans-serif;
+        }
+
+        body {
+            background-color: #525659; /* Warna latar belakang gelap sikit macam Adobe Reader */
+            font-family: var(--font-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            /* Pastikan boleh scroll pada mobile */
+            min-width: fit-content; 
+        }
+
+        /* Butang Kawalan (Tidak akan dicetak) */
+        .controls {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            position: sticky; /* Supaya sentiasa nampak bila scroll */
+            top: 20px;
+            z-index: 1000;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            color: white;
+            transition: transform 0.1s;
+        }
+
+        .btn:active { transform: scale(0.95); }
+        .btn-print { background-color: #2196F3; }
+        .btn-save { background-color: #4CAF50; }
+        .btn-clear { background-color: #f44336; }
+
+        /* Kertas A4 Landscape */
+        .page {
+            background: white;
+            width: 297mm;
+            height: 210mm;
+            padding: 5mm 12mm; 
+            box-sizing: border-box;
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+            position: relative;
+            overflow: hidden;
+            /* Memastikan font render tajam */
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Struktur Borang */
+        h1, h2 {
+            text-align: center;
+            margin: 0;
+            text-transform: uppercase;
+            line-height: 1.2;
+            color: #000;
+        }
+
+        h1 { font-size: 11pt; font-weight: bold; margin-bottom: 2px; }
+        h2 { font-size: 11pt; font-weight: bold; margin-bottom: 8px; }
+
+        .header-info {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 5px;
+            font-size: 9pt; 
+        }
+
+        .header-info td {
+            padding: 1px 4px;
+            vertical-align: bottom;
+        }
+
+        .input-line {
+            border: none;
+            border-bottom: 1px dotted #000;
+            width: 100%;
+            font-family: inherit;
+            font-size: 9pt;
+            background: transparent;
+            outline: none;
+            height: 16px;
+            padding: 0;
+            border-radius: 0; /* Fix untuk iOS input style */
+        }
+        
+        /* Fokus pada input supaya pengguna tahu mana sedang ditaip */
+        .input-line:focus, .main-table input:focus {
+            background-color: #e8f0fe;
+        }
+
+        /* Jadual Utama */
+        .main-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 9pt;
+            margin-bottom: 5px;
+        }
+
+        .main-table th, .main-table td {
+            border: 1px solid var(--border-color);
+            padding: 1px 2px;
+            text-align: center;
+            height: 18px;
+        }
+
+        .main-table th {
+            background-color: #e0e0e0;
+            font-weight: bold;
+            font-size: 8pt;
+            padding: 2px;
+            -webkit-print-color-adjust: exact; /* Paksa warna background keluar masa print */
+            print-color-adjust: exact;
+        }
+
+        .main-table input {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: transparent;
+            text-align: center;
+            font-size: 9pt;
+            outline: none;
+            padding: 0;
+            border-radius: 0;
+        }
+        
+        .main-table input.text-left {
+            text-align: left;
+            padding-left: 2px;
+        }
+
+        /* Bahagian Bawah */
+        .bottom-section {
+            display: flex;
+            justify-content: space-between;
+            font-size: 8pt; 
+            margin-top: 2px;
+        }
+
+        .instructions {
+            width: 50%;
+        }
+
+        .instructions ol {
+            padding-left: 15px;
+            margin: 0;
+        }
+
+        .instructions li {
+            margin-bottom: 0;
+            line-height: 1.1;
+        }
+
+        .stats-box {
+            border: 1px solid black;
+            padding: 2px;
+            width: 25%;
+        }
+        
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 8pt;
+        }
+        .stats-table td { border: 1px solid black; padding: 1px; text-align: center; }
+        .stats-table input { width: 100%; text-align: center; border: none; outline: none; font-size: 8pt; background: transparent; }
+
+        .signatures {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            width: 100%;
+        }
+
+        .sig-block {
+            text-align: center;
+            width: 30%;
+        }
+
+        .sig-line {
+            margin-top: 25px;
+            border-top: 1px solid black;
+            padding-top: 2px;
+            font-weight: bold;
+            font-size: 8pt;
+        }
+        
+        .sig-role {
+            font-size: 8pt;
+            line-height: 1.1;
+        }
+
+        /* Tetapan Cetakan (Print CSS) */
+        @media print {
+            @page {
+                size: A4 landscape;
+                margin: 0; /* Kosongkan margin browser */
+            }
+
+            body {
+                background: white;
+                margin: 0;
+                padding: 0;
+                display: block; /* Reset flex */
+                min-width: auto;
+            }
+
+            .controls { display: none !important; }
+
+            .page {
+                width: 100%;
+                height: 100%;
+                box-shadow: none;
+                border: none;
+                margin: 0;
+                padding: 5mm 10mm; /* Margin cetakan dikawal di sini */
+                page-break-after: avoid;
+                page-break-inside: avoid;
+            }
+            
+            /* Pastikan input border hilang masa print tapi text kekal */
+            input { border-bottom: none !important; }
+            .input-line { border-bottom: 1px solid #000 !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="controls">
+        <button class="btn btn-save" onclick="simpanData()">Simpan Data</button>
+        <button class="btn btn-clear" onclick="padamData()">Padam</button>
+        <button class="btn btn-print" onclick="window.print()">Cetak (PDF)</button>
+    </div>
+
+    <div class="page" id="borang">
+        <!-- Tajuk -->
+        <h1>REKOD PERGERAKAN PELAJAR MENGIKUTI AKTIVITI/PROGRAM/KESENIAN/KOKURIKULUM DALAM/LUAR KAWASAN SEKOLAH</h1>
+        <h2>SEKOLAH SENI MALAYSIA SARAWAK</h2>
+
+        <!-- Maklumat Program -->
+        <table class="header-info">
+            <tr>
+                <td style="width: 15%;">NAMA PROGRAM</td>
+                <td style="width: 1%;">:</td>
+                <td colspan="4"><input type="text" class="input-line" id="nama_program"></td>
+            </tr>
+            <tr>
+                <td>ANJURAN</td>
+                <td>:</td>
+                <td colspan="4"><input type="text" class="input-line" id="anjuran"></td>
+            </tr>
+            <tr>
+                <td>TEMPAT</td>
+                <td>:</td>
+                <td style="width: 30%;"><input type="text" class="input-line" id="tempat"></td>
+                <td style="width: 12%; text-align: right;">TARIKH :</td>
+                <td><input type="text" class="input-line" id="tarikh_program"></td>
+            </tr>
+            <tr>
+                <td>GURU PENGIRING</td>
+                <td>:</td>
+                <td colspan="4"><input type="text" class="input-line" id="guru_pengiring"></td>
+            </tr>
+            <tr>
+                <td>PERINGKAT</td>
+                <td>:</td>
+                <td colspan="4">
+                    <input type="text" class="input-line" id="peringkat" placeholder="SEKOLAH / DAERAH / NEGERI / KEBANGSAAN">
+                </td>
+            </tr>
+            <tr>
+                <td>TARIKH/MASA BERTOLAK</td>
+                <td>:</td>
+                <td><input type="text" class="input-line" id="masa_bertolak"></td>
+                <td style="text-align: right;">TARIKH/MASA BALIK :</td>
+                <td><input type="text" class="input-line" id="masa_balik"></td>
+            </tr>
+        </table>
+
+        <!-- Jadual Utama -->
+        <table class="main-table">
+            <thead>
+                <tr>
+                    <th rowspan="2" style="width: 3%;">BIL</th>
+                    <th rowspan="2" style="width: 30%;">NAMA PELAJAR</th>
+                    <th rowspan="2" style="width: 8%;">KELAS</th>
+                    <th rowspan="2" style="width: 5%;">JANTINA</th>
+                    <th colspan="3">UNIT / KELAB / PERSATUAN</th>
+                    <th rowspan="2" style="width: 15%;">CATATAN</th>
+                </tr>
+                <tr>
+                    <th style="width: 13%;">UNIT UNIFORM</th>
+                    <th style="width: 13%;">KELAB/PERSATUAN</th>
+                    <th style="width: 13%;">SUKAN/PERMAINAN</th>
+                </tr>
+            </thead>
+            <tbody id="table-body">
+                <!-- Menjana 12 baris -->
+                <script>
+                    for(let i=1; i<=12; i++){
+                        document.write(`
+                        <tr>
+                            <td>${i}</td>
+                            <td><input type="text" class="text-left" id="nama_${i}"></td>
+                            <td><input type="text" id="kelas_${i}"></td>
+                            <td><input type="text" id="jantina_${i}"></td>
+                            <td><input type="text" id="unit_${i}"></td>
+                            <td><input type="text" id="kelab_${i}"></td>
+                            <td><input type="text" id="sukan_${i}"></td>
+                            <td><input type="text" id="catatan_${i}"></td>
+                        </tr>
+                        `);
+                    }
+                </script>
+            </tbody>
+        </table>
+
+        <!-- Bahagian Bawah: Statistik & Arahan -->
+        <div class="bottom-section">
+            <!-- Arahan -->
+            <div class="instructions">
+                <strong>ARAHAN:</strong>
+                <ol>
+                    <li>Guru/Jurulatih yang bertanggungjawab membawa pelajar mengikuti program diminta mengisi dan melengkapkan borang ini.</li>
+                    <li>Guru/Jurulatih hendaklah mengepilkan bersama surat "Punca Kuasa"/Jemputan mengikuti program daripada KPM/JPN/PPD/Agensi Luar.</li>
+                    <li>Guru/Jurulatih diminta memastikan pelajar yang terlibat telah melengkapkan Surat Akuan Ibubapa/Penjaga dan Borang Deklarasi Pelajar.</li>
+                    <li>Borang ini hendaklah diperbanyakkan dan diedarkan kepada Guru Tingkatan/Guru Kesenian yang terlibat.</li>
+                    <li>Satu salinan hendaklah dikemukakan ke Pejabat Am untuk rekod dan simpanan sistem.</li>
+                    <li><strong>Keselamatan dan Kebajikan pelajar adalah keutamaan.</strong></li>
+                </ol>
+            </div>
+
+            <!-- Statistik Kaum -->
+             <div style="flex-grow: 1;"></div> 
+            <div class="stats-box">
+                <div style="text-align: center; font-weight: bold; margin-bottom: 2px; font-size: 8pt;">PENGLIBATAN MENGIKUT KAUM</div>
+                <table class="stats-table">
+                    <tr>
+                        <td>MELAYU</td>
+                        <td>CINA</td>
+                        <td>BUMIPUTERA LAIN</td>
+                    </tr>
+                    <tr>
+                        <td><input type="text" id="stat_melayu"></td>
+                        <td><input type="text" id="stat_cina"></td>
+                        <td><input type="text" id="stat_bumi"></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tandatangan -->
+        <div class="signatures">
+            <div class="sig-block">
+                <div style="height: 10px;"></div>
+                <div class="sig-line">DISEDIAKAN OLEH:</div>
+                <div class="sig-role">GURU PENGIRING / JURULATIH<br>SEKOLAH SENI MALAYSIA SARAWAK</div>
+            </div>
+            
+            <div class="sig-block">
+                <div style="height: 10px;"></div>
+                <div class="sig-line">DISAHKAN OLEH:</div>
+                <div class="sig-role">PK PENTADBIRAN / PK HEM / PK KK / PK SENI<br>SEKOLAH SENI MALAYSIA SARAWAK</div>
+            </div>
+
+            <div class="sig-block">
+                <div style="height: 10px;"></div>
+                <div class="sig-line">DILULUSKAN OLEH:</div>
+                <div class="sig-role">PENGETUA<br>SEKOLAH SENI MALAYSIA SARAWAK</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Fungsi untuk menyimpan data ke LocalStorage
+        function simpanData() {
+            const inputs = document.querySelectorAll('input');
+            inputs.forEach(input => {
+                if(input.id) {
+                    localStorage.setItem(input.id, input.value);
+                }
+            });
+            alert('Data telah berjaya disimpan!');
+        }
+
+        // Fungsi memuat naik data apabila laman dibuka
+        function muatData() {
+            const inputs = document.querySelectorAll('input');
+            inputs.forEach(input => {
+                if(input.id) {
+                    const savedValue = localStorage.getItem(input.id);
+                    if(savedValue) {
+                        input.value = savedValue;
+                    }
+                }
+            });
+        }
+
+        // Fungsi memadam semua data
+        function padamData() {
+            if(confirm("Adakah anda pasti mahu memadam semua data dalam borang ini?")) {
+                localStorage.clear();
+                const inputs = document.querySelectorAll('input');
+                inputs.forEach(input => input.value = '');
+            }
+        }
+
+        // Jalankan muatData bila page load
+        window.onload = muatData;
+    </script>
+</body>
+</html>
